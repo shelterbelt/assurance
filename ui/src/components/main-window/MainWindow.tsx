@@ -220,7 +220,7 @@ export default function MainWindow() {
                                         selectedHistoryScanId={selectedScanId}
                                         mergeInFlight={mergeInFlightForSelected}
                                         onMergeSelectedScan={mergeScan.start}
-                                        onMainMenuStateChange={(state) => setScanMenuState(state)}
+                                        onMainMenuStateChange={setScanMenuState}
                                     />
                                 </Row>
                             </Collapse>

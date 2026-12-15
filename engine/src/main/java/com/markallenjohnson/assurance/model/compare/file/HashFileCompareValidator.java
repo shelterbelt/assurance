@@ -21,7 +21,6 @@
 
 package com.markallenjohnson.assurance.model.compare.file;
 
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
@@ -32,11 +31,14 @@ import java.security.NoSuchAlgorithmException;
 import org.apache.logging.log4j.Logger;
 import org.apache.logging.log4j.LogManager;
 
-public abstract class MD5FileCompareValidator extends FileCompareValidator
+public abstract class HashFileCompareValidator extends FileCompareValidator
 {
-	private Logger logger = LogManager.getLogger(MD5FileCompareValidator.class);
+	private static final String HASH_ALGORITHM = "SHA-384";
+	private static final int BUFFER_SIZE = 8192;
 
-	protected boolean performMD5Compare(File file1, File file2) throws NoSuchAlgorithmException, IOException
+	private Logger logger = LogManager.getLogger(HashFileCompareValidator.class);
+
+	protected boolean performHashCompare(File file1, File file2) throws NoSuchAlgorithmException, IOException
 	{
 		byte[] file1Hash = this.calculateHashForFile(file1);
 		byte[] file2Hash = this.calculateHashForFile(file2);
@@ -50,54 +52,19 @@ public abstract class MD5FileCompareValidator extends FileCompareValidator
 
 	public byte[] calculateHashForFile(File file) throws NoSuchAlgorithmException, IOException
 	{
-		InputStream is = null;
-		MessageDigest md5HashGenerator = null;
+		MessageDigest hashGenerator = MessageDigest.getInstance(HASH_ALGORITHM);
 
-		try
+		try (InputStream is = new FileInputStream(file))
 		{
-			md5HashGenerator = MessageDigest.getInstance("MD5");
-
-			is = new FileInputStream(file);
-
+			byte[] buffer = new byte[BUFFER_SIZE];
 			int len;
-			int size = 1024;
-			byte[] buffer;
-
-			ByteArrayOutputStream bos = new ByteArrayOutputStream();
-			buffer = new byte[size];
-			while ((len = is.read(buffer, 0, size)) != -1)
+			while ((len = is.read(buffer)) != -1)
 			{
-				bos.reset();
-				bos.write(buffer, 0, len);
-				md5HashGenerator.update(bos.toByteArray());
-			}
-
-			byte[] fileHash = md5HashGenerator.digest(buffer);
-			bos.reset();
-			bos = null;
-			buffer = null;
-			
-			return fileHash;
-		}
-		finally
-		{
-			if (is != null)
-			{
-				try
-				{
-					is.close();
-					is = null;
-				}
-				catch (IOException e)
-				{
-					logger.error(e);
-				}
-			}
-			if (md5HashGenerator != null)
-			{
-				md5HashGenerator.reset();
-				md5HashGenerator = null;
+				// hash only the bytes this read returned
+				hashGenerator.update(buffer, 0, len);
 			}
 		}
+
+		return hashGenerator.digest();
 	}
 }
