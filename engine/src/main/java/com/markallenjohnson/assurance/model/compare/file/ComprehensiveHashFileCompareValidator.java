@@ -27,37 +27,36 @@ import java.security.NoSuchAlgorithmException;
 
 import org.apache.logging.log4j.Logger;
 import org.apache.logging.log4j.LogManager;
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 
 import com.markallenjohnson.assurance.model.compare.file.attributes.IFileAttributeComparer;
 
-public class QuickCompareMD5FileCompareValidator extends MD5FileCompareValidator
+public class ComprehensiveHashFileCompareValidator extends HashFileCompareValidator
 {
-	private Logger logger = LogManager.getLogger(QuickCompareMD5FileCompareValidator.class);
+	private Logger logger = LogManager.getLogger(ComprehensiveHashFileCompareValidator.class);
 
 	@Autowired
-	@Qualifier("LightweightFileAttributeCompareValidator")
+	@Qualifier("DeepScanFileAttributeCompareValidator")
 	protected IFileAttributeComparer attributeComparer;
 
-	public QuickCompareMD5FileCompareValidator()
+	public ComprehensiveHashFileCompareValidator()
 	{
 	}
 
 	@Override
-	public boolean compare(File file1, File file2, boolean includeTimestamps, boolean includeAdvancedAttributes) throws NoSuchAlgorithmException, IOException
+	public boolean compare(File file1, File file2, boolean includeTimestamps, boolean includeAdvancedAttributes) throws IOException, NoSuchAlgorithmException
 	{
-		logger.info("Using Lightweight MD5 Validator");
+		logger.info("Using Comprehensive SHA-384 Validator");
 
 		if (this.areFilesComparable(file1, file2))
 		{
-			if (attributeComparer.compareFileAttributes(file1, file2, includeTimestamps, includeAdvancedAttributes))
-			{
-				return this.performMD5Compare(file1, file2);
-			}
+			boolean fileAttributesResult = attributeComparer.compareFileAttributes(file1, file2, includeTimestamps, includeAdvancedAttributes);
+			boolean fileContentsResult = this.performHashCompare(file1, file2);
+			return(fileAttributesResult && fileContentsResult);
 		}
-
+		
 		return false;
 	}
+
 }

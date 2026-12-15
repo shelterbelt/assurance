@@ -51,9 +51,9 @@
 
 	<context:annotation-config />
 
-	<bean  id="FileCompareValidator" class="com.markallenjohnson.assurance.model.compare.file.ComprehensiveMD5FileCompareValidator" />
-	<bean  id="LightweightFileCompareValidator" class="com.markallenjohnson.assurance.model.compare.file.QuickCompareMD5FileCompareValidator" />
-  	<bean  id="DeepScanFileCompareValidator" class="com.markallenjohnson.assurance.model.compare.file.ComprehensiveMD5FileCompareValidator" />
+	<bean  id="FileCompareValidator" class="com.markallenjohnson.assurance.model.compare.file.ComprehensiveHashFileCompareValidator" />
+	<bean  id="LightweightFileCompareValidator" class="com.markallenjohnson.assurance.model.compare.file.QuickCompareHashFileCompareValidator" />
+  	<bean  id="DeepScanFileCompareValidator" class="com.markallenjohnson.assurance.model.compare.file.ComprehensiveHashFileCompareValidator" />
   	
  	<bean  id="LightweightFileAttributeCompareValidator" class="com.markallenjohnson.assurance.model.compare.file.attributes.QuickCompareFileAttributeCompareValidator" />
  	<bean  id="DeepScanFileAttributeCompareValidator" class="com.markallenjohnson.assurance.model.compare.file.attributes.ComprehensiveFileAttributeCompareValidator" />
