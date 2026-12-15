@@ -17,7 +17,7 @@ const READY_TIMEOUT_MS = 30_000;
 const READY_LINE_PATTERN = /^ASSURANCE_READY ws:\/\/127\.0\.0\.1:(\d+) v(\d+)\s*$/;
 
 export interface EngineLaunchOptions {
-  /** Dev mode: path to the assurance/ Maven project (used to locate target/classes + target/dependency_libs). */
+  /** Dev mode: path to the engine/ Maven project (used to locate target/classes + target/dependency_libs). */
   engineDir?: string;
   /** Dev mode: java executable name or absolute path. Defaults to the system 'java'. */
   javaBin?: string;
@@ -123,7 +123,7 @@ function resolveEngineDir(opts: EngineLaunchOptions): string {
   if (process.env.ASSURANCE_ENGINE_DIR) {
     return path.resolve(process.env.ASSURANCE_ENGINE_DIR);
   }
-  return path.resolve(process.cwd(), '..', '..', 'assurance');
+  return path.resolve(process.cwd(), '..', 'engine');
 }
 
 function buildClasspath(engineDir: string): string {
@@ -144,7 +144,7 @@ function buildClasspath(engineDir: string): string {
   if (!dependencyDir) {
     throw new Error(
       `Engine dependency directory not found. Tried: ${dependencyCandidates.join(', ')}. ` +
-      `Run 'mvn dependency:copy-dependencies -DoutputDirectory=target/dependency_libs' in the assurance/ directory first.`,
+      `Run 'mvn dependency:copy-dependencies -DoutputDirectory=target/dependency_libs' in the engine/ directory first.`,
     );
   }
 
