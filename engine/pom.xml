@@ -24,7 +24,7 @@
 	<modelVersion>4.0.0</modelVersion>
 	<groupId>com.markallenjohnson</groupId>
 	<artifactId>assurance</artifactId>
-	<version>2.0.0${release.identifier}</version>
+	<version>2.0.1${release.identifier}</version>
 	<packaging>jar</packaging>
 	<name>Assurance Backup Manager</name>
 	<url>http://www.markallenjohnson.com/assurance</url>

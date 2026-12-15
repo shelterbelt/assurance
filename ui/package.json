@@ -1,7 +1,7 @@
 {
   "name": "assurance",
   "productName": "Assurance",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Cross-platform application to analyze and synchronize the contents of file system directories.",
   "main": ".webpack/main",
   "scripts": {
@@ -68,7 +68,7 @@
     "react": "^18.2.0",
     "react-bootstrap": "^2.8.0",
     "react-dom": "^18.2.0",
-    "ws": "^8.14.2",
+    "ws": "8.17.1",
     "yarn": "^1.22.22"
   }
 }
