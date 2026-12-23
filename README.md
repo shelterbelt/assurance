@@ -68,6 +68,20 @@ cd ui
 yarn test
 ```
 
+## CI/CD
+
+Releases are tagged `vX.Y.Z`. A push or merge to `main` deploys and publishes nothing.
+
+### Left out
+
+| Step | Why |
+|---|---|
+| Deployment | Assurance is a desktop application, so there is no server to deploy to. |
+| Signed installers | The project has no signing certificates set up. |
+| Installers built in CI | Not yet: each platform needs its own packaging run. |
+| Minimum coverage | Coverage will be reported without a required level. |
+| New test suites | The pipeline runs the tests that exist. |
+
 ## License
 
 Assurance is released under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
