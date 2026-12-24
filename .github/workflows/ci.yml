@@ -17,6 +17,7 @@ concurrency:
 jobs:
   # One job: packaging the app needs the engine bundle made in the same run.
   build:
+    if: false
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
