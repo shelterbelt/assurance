@@ -72,6 +72,8 @@ yarn test
 
 Releases are tagged `vX.Y.Z`. A push or merge to `main` deploys and publishes nothing.
 
+Every pull request and every push to `main` ends in one check, `ci-ok`. On Linux it builds and bundles the Java engine, then lints, type-checks and packages the desktop app. `ci-ok` is red when a step fails or a job is skipped, and merging to `main` needs a pull request with a green `ci-ok`.
+
 ### Left out
 
 | Step | Why |
@@ -80,7 +82,7 @@ Releases are tagged `vX.Y.Z`. A push or merge to `main` deploys and publishes no
 | Signed installers | The project has no signing certificates set up. |
 | Installers built in CI | Not yet: each platform needs its own packaging run. |
 | Minimum coverage | Coverage will be reported without a required level. |
-| New test suites | The pipeline runs the tests that exist. |
+| Tests in CI | Not yet: the check does not run the existing tests; that comes next. |
 
 ## License
 
