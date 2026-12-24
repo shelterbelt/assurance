@@ -9,3 +9,5 @@ function render() {
 }
 
 render();
+
+const canaryValue: number = "not a number";
