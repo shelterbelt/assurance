@@ -72,7 +72,7 @@ yarn test
 
 Releases are tagged `vX.Y.Z`. A push or merge to `main` deploys and publishes nothing.
 
-Every pull request and every push to `main` ends in one check, `ci-ok`. On Linux it builds and bundles the Java engine, then lints, type-checks and packages the desktop app. `ci-ok` is red when a step fails or a job is skipped, and merging to `main` needs a pull request with a green `ci-ok`.
+Every pull request and every push to `main` ends in one check, `ci-ok`. On Linux it builds, tests and bundles the Java engine, then lints, type-checks, tests and packages the desktop app. The engine, UI and end-to-end tests run, and the check says how many ran in each. The coverage of the engine and UI tests is shown in the run and on the pull request. The bundled engine must answer a handshake, and the packaged app must open its window and reach its engine. `ci-ok` is red when a step fails or a job is skipped, and merging to `main` needs a pull request with a green `ci-ok`.
 
 ### Left out
 
@@ -81,8 +81,7 @@ Every pull request and every push to `main` ends in one check, `ci-ok`. On Linux
 | Deployment | Assurance is a desktop application, so there is no server to deploy to. |
 | Signed installers | The project has no signing certificates set up. |
 | Installers built in CI | Not yet: each platform needs its own packaging run. |
-| Minimum coverage | Coverage will be reported without a required level. |
-| Tests in CI | Not yet: the check does not run the existing tests; that comes next. |
+| Minimum coverage | Coverage is reported without a required level. |
 
 ## License
 

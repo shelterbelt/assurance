@@ -138,12 +138,12 @@ test('create a scan definition, run a scan, see a result', async () => {
     await expect(scanButton).toBeEnabled();
     await scanButton.click();
 
-    // FeedbackPanel renders "Scan <id> completed: N results." once the
-    // engine emits assurance.scanCompleted. Two of the three fixture files
-    // are divergent so we expect at least 2 results — but the wording
-    // ("results"/"result") is what we anchor on, not the count.
+    // FeedbackPanel renders "Scan <definition name> completed: N results." once
+    // the engine emits assurance.scanCompleted. Two of the three fixture files
+    // are divergent so we expect at least 2 results — but the banner is what we
+    // anchor on, not the count.
     const completedBanner = appWindow.locator('.feedback-row-success', {
-        hasText: /Scan \d+ completed/,
+        hasText: `Scan ${scanName} completed`,
     });
     await expect(completedBanner).toBeVisible({ timeout: 60_000 });
 
