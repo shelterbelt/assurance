@@ -99,15 +99,11 @@ jobs:
         working-directory: ui
         env:
           PLAYWRIGHT_JUNIT_OUTPUT_FILE: ${{ runner.temp }}/e2e.xml
-          # Puts the output of the app and its engine into this log.
-          DEBUG: pw:browser
         run: |
           if [ ! -x out/Assurance-linux-x64/Assurance ]; then
             echo "The packaged app is missing" >&2
             exit 1
           fi
-          # Temporary: a thread dump of the engine while the scan hangs.
-          ( sleep 45; pkill -QUIT -f -- '--headless --port=0' || true ) &
           if ! xvfb-run -a yarn test:e2e --reporter=list,junit; then
             echo "The packaged app did not pass its end-to-end tests" >&2
             exit 1
