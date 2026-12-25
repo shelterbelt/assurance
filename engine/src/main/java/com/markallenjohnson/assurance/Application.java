@@ -265,7 +265,6 @@ public class Application
 			}
 		}, "assurance-engine-shutdown-hook"));
 
-		System.out.println("ASSURANCE_READY ws://127.0.0.1:" + port + " v" + IPC_PROTOCOL_VERSION);
 		System.out.flush();
 
 		logger.info("Engine running in headless mode on port {}; awaiting shutdown.", port);
