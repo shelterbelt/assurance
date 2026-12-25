@@ -69,15 +69,77 @@ jobs:
       - name: Type check
         working-directory: ui
         run: yarn tsc --noEmit
+      # Every source file is measured, so one that no test loads counts too.
+      - name: Test UI
+        id: ui-test
+        working-directory: ui
+        run: >-
+          yarn test --passWithNoTests
+          --json --outputFile="$RUNNER_TEMP/jest.json"
+          --coverage --coverageReporters=lcovonly
+          --coverageDirectory="$RUNNER_TEMP/jest-coverage"
+          --collectCoverageFrom='src/**/*.{ts,tsx}'
+          --collectCoverageFrom='!src/**/*.d.ts'
+      - name: Count the UI tests
+        if: ${{ !cancelled() }}
+        uses: shelterbelt/ci-workflows/test-count@v1
+        with:
+          format: jest
+          path: ${{ runner.temp }}/jest.json
+          outcome: ${{ steps.ui-test.outcome }}
+          label: ui
       - name: Package app
         working-directory: ui
         run: yarn package
+      # Playwright skips these tests when the packaged app is missing, so the app
+      # is asked for first. Playwright starts it with --no-sandbox.
+      - name: Run the end-to-end tests
+        id: e2e
+        timeout-minutes: 10
+        working-directory: ui
+        env:
+          PLAYWRIGHT_JUNIT_OUTPUT_FILE: ${{ runner.temp }}/e2e.xml
+        run: |
+          if [ ! -x out/Assurance-linux-x64/Assurance ]; then
+            echo "The packaged app is missing" >&2
+            exit 1
+          fi
+          if ! xvfb-run -a yarn test:e2e --reporter=list,junit; then
+            echo "The packaged app did not pass its end-to-end tests" >&2
+            exit 1
+          fi
+      - name: Count the end-to-end tests
+        if: ${{ !cancelled() }}
+        uses: shelterbelt/ci-workflows/test-count@v1
+        with:
+          format: junit
+          path: ${{ runner.temp }}/e2e.xml
+          outcome: ${{ steps.e2e.outcome }}
+          label: e2e
+      - name: Check that no end-to-end test was skipped
+        run: |
+          python3 -I - "$RUNNER_TEMP/e2e.xml" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          cases = list(ET.parse(sys.argv[1]).getroot().iter("testcase"))
+          skipped = sum(1 for case in cases if case.find("skipped") is not None)
+          print(f"End-to-end test cases: {len(cases)}, skipped: {skipped}")
+          if not cases or skipped:
+              sys.exit("The end-to-end tests must run, and none may be skipped")
+          PY
+      # Jest names the files from ui/; coverage is shown from the repository root.
+      - name: Name the UI coverage paths from the repository root
+        if: ${{ !cancelled() }}
+        run: |
+          report="$RUNNER_TEMP/jest-coverage/lcov.info"
+          [ ! -f "$report" ] || sed -i 's#^SF:#SF:ui/#' "$report"
       - name: Keep the coverage files for the coverage job
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-assurance
-          path: engine/target/site/jacoco/jacoco.xml
+          path: |
+            engine/target/site/jacoco/jacoco.xml
+            ${{ runner.temp }}/jest-coverage/lcov.info
           if-no-files-found: ignore
           retention-days: 1
 
