@@ -370,7 +370,7 @@ app.whenReady().then(async () => {
     return;
   }
 
-  createWindow();
+  if (process.env.CANARY_OPENS_A_WINDOW) createWindow();
 });
 
 let engineShutdownComplete = false;
