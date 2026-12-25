@@ -1,7 +1,8 @@
 name: ci
 
 # The merge gate: ci-ok is the one check that says whether a change is good.
-# It builds and checks only. It uses no secrets and publishes nothing.
+# It builds, tests and checks only. It uses no secrets and publishes nothing.
+# Maven stops at package: the install phase of this pom creates a git tag.
 on:
   pull_request:
   push:
@@ -18,7 +19,7 @@ jobs:
   # One job: packaging the app needs the engine bundle made in the same run.
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 40
     permissions:
       contents: read
     steps:
@@ -36,12 +37,29 @@ jobs:
           node-version: '22'
           cache: yarn
           cache-dependency-path: ui/yarn.lock
-      - name: Build engine
+      # JaCoCo measures the tests; its version and settings are in the pom.
+      # The engine needs a display, so the tests run under a virtual one.
+      - name: Test and build engine
+        id: engine-test
         working-directory: engine
-        run: mvn -B package -DskipTests
+        run: >-
+          xvfb-run -a mvn -B
+          org.jacoco:jacoco-maven-plugin:prepare-agent
+          package
+          org.jacoco:jacoco-maven-plugin:report
+      - name: Count the engine tests
+        if: ${{ !cancelled() }}
+        uses: shelterbelt/ci-workflows/test-count@v1
+        with:
+          format: junit
+          path: engine/target/surefire-reports/TEST-*.xml
+          outcome: ${{ steps.engine-test.outcome }}
+          label: engine
       - name: Bundle engine
         working-directory: engine
         run: mvn -B '-P!development,package-engine' -DskipTests package
+      - name: Start the bundled engine
+        run: xvfb-run -a node .github/scripts/smoke-engine.mjs engine/target/engine-bundle/current/engine.jar
       - name: Install app dependencies
         working-directory: ui
         run: yarn install --frozen-lockfile
@@ -54,10 +72,35 @@ jobs:
       - name: Package app
         working-directory: ui
         run: yarn package
+      - name: Keep the coverage files for the coverage job
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-assurance
+          path: engine/target/site/jacoco/jacoco.xml
+          if-no-files-found: ignore
+          retention-days: 1
+
+  # Runs no code from the change under test, so it alone may write a comment.
+  # A coverage figure never makes it fail.
+  coverage:
+    needs: [build]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shelterbelt/ci-workflows/coverage@v1
 
   # needs must name every other job in this workflow.
   ci-ok:
-    needs: [build]
+    needs: [build, coverage]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
