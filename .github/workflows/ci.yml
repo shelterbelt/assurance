@@ -42,11 +42,7 @@ jobs:
       - name: Test and build engine
         id: engine-test
         working-directory: engine
-        run: >-
-          xvfb-run -a mvn -B
-          org.jacoco:jacoco-maven-plugin:prepare-agent
-          package
-          org.jacoco:jacoco-maven-plugin:report
+        run: xvfb-run -a mvn -B org.jacoco:jacoco-maven-plugin:prepare-agent package org.jacoco:jacoco-maven-plugin:report
       - name: Count the engine tests
         if: ${{ !cancelled() }}
         uses: shelterbelt/ci-workflows/test-count@v1
