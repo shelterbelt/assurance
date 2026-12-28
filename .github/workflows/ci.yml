@@ -164,9 +164,132 @@ jobs:
           persist-credentials: false
       - uses: shelterbelt/ci-workflows/coverage@v1
 
+  # The Java packages of engine/pom.xml, resolved by Maven. A pom.xml names
+  # plugins that run while Maven resolves, so this has a machine of its own,
+  # restores no cache and hands over POM files only. The job build gives the
+  # verdict nothing.
+  maven-packages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      security-maven: ${{ steps.packages.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - id: packages
+        uses: shelterbelt/ci-workflows/security-scan@v1
+        with:
+          only: maven-packages
+
+  # CodeQL reads the code of the change in jobs that judge nothing. No cache is
+  # restored or saved: a change could leave something there for the verdict.
+  codeql:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [java-kotlin, javascript-typescript, actions]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          trap-caching: false
+          dependency-caching: false
+        env:
+          CODEQL_OVERLAY_DATABASE_MODE: none
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: /language:${{ matrix.language }}
+
+  # The security verdict, made where no code of the change runs: the scan of the
+  # change and of what it is compared with, what CodeQL and dependency review
+  # found, and GitGuardian's result for secrets. The scan results stay on this
+  # job's disk, because every job of a run can write an artifact; the POM files
+  # of maven-packages are taken only with the digest that job handed over. It has
+  # no right to write, runs no command of this repository and restores no cache;
+  # nothing may be added to it that does.
+  security:
+    needs: [codeql, maven-packages]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      checks: read
+      pull-requests: read
+      # Without it GitHub refuses the list of CodeQL's analyses and alerts.
+      security-events: read
+      # Reads the POM files that maven-packages made.
+      actions: read
+    outputs:
+      security-comment: ${{ steps.report.outputs.comment-digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # Never fails for what it finds: the report judges it, so that the accept
+      # list applies. No settings file of the repository is read.
+      - id: review
+        if: github.event_name == 'pull_request'
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          warn-only: true
+          fail-on-severity: low
+          fail-on-scopes: runtime, development, unknown
+          license-check: false
+      - id: scan
+        if: ${{ !cancelled() }}
+        uses: shelterbelt/ci-workflows/security-scan@v1
+        with:
+          # Public repository: CodeQL reads the code.
+          code-rules: false
+          maven-packages: security-maven
+          needs: ${{ toJSON(needs) }}
+          dependency-review: ${{ steps.review.outputs.vulnerable-changes }}
+          dependency-review-expected: true
+      - id: report
+        if: ${{ !cancelled() }}
+        uses: shelterbelt/ci-workflows/security-report@v1
+        with:
+          results: ${{ steps.scan.outputs.results }}
+          needs: ${{ toJSON(needs) }}
+          codeql-languages: java-kotlin javascript-typescript actions
+
+  # Writes the report as the pull request comment. It reads no file of the
+  # change, and a comment that cannot be written does not make it fail.
+  security-comment:
+    needs: [security]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      pull-requests: write
+    steps:
+      - uses: shelterbelt/ci-workflows/security-comment@v1
+        with:
+          needs: ${{ toJSON(needs) }}
+
   # needs must name every other job in this workflow.
   ci-ok:
-    needs: [build, coverage]
+    needs: [build, coverage, maven-packages, codeql, security, security-comment]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5

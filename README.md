@@ -74,6 +74,53 @@ Releases are tagged `vX.Y.Z`. A push or merge to `main` deploys and publishes no
 
 Every pull request and every push to `main` ends in one check, `ci-ok`. On Linux it builds, tests and bundles the Java engine, then lints, type-checks, tests and packages the desktop app. The engine, UI and end-to-end tests run, and the check says how many ran in each. The coverage of the engine and UI tests is shown in the run and on the pull request. The bundled engine must answer a handshake, and the packaged app must open its window and reach its engine. `ci-ok` is red when a step fails or a job is skipped, and merging to `main` needs a pull request with a green `ci-ok`.
 
+### Security checks
+
+`ci-ok` also covers the job `security`, which reports on:
+
+- the Java, TypeScript, JavaScript and workflow code, read by CodeQL;
+- the packages of `ui/yarn.lock` and of `engine/pom.xml`. Maven resolves the
+  latter in a job of its own, `maven-packages`. Packages of test scope are not
+  read from the `pom.xml`; Dependabot alerts cover them;
+- the shell scripts and the workflows;
+- on a pull request, what GitHub's dependency review knows about the packages
+  that the change adds.
+
+Secrets are checked by GitGuardian on pull requests and on pushes, and GitHub's
+push protection refuses a push that holds a secret it recognises.
+
+| When | What it compares with |
+|---|---|
+| Pull request | The base branch: only what the change brings counts as new. |
+| Push to `main` | The commit before the push, and the baseline for CodeQL. |
+| Mondays, and by hand (`security.yml`) | The baseline. All findings of `main` are listed. |
+
+The check turns red for a new finding of high, critical or unknown severity.
+For CodeQL that is a high or critical security severity, or the level error on a
+rule without one. Other findings are listed only. It is also red when a scan
+cannot run or be read, when an accepted finding has expired, and when
+GitGuardian does not report success. A push to `main` without a pull request is
+red until it has been scanned, see
+[a push without a pull request](https://github.com/shelterbelt/ci-workflows#a-push-without-a-pull-request).
+
+Maven Central sometimes refuses a runner for too many requests (HTTP 429). The
+check is red then, and re-running the failed jobs is the way out.
+
+To accept a finding, add an entry to the list `accepted` in
+`.github/security-accept.json`. The report of a red run offers the line to paste:
+
+```json
+{"id": "<rule or advisory>", "path": "<file>", "package": "<package, if one>", "reason": "<why it is acceptable>", "expires": "YYYY-MM-DD"}
+```
+
+The reason and the date are required, and after the date the check is red again.
+The entry may be part of the pull request that brings the finding in. Dismissing
+an alert in GitHub's Security tab does not turn the check green.
+
+`.github/security-baseline.json` holds what was there when the scans came in.
+For CodeQL it holds alert numbers only. Those findings do not turn the check
+red; the summary of the weekly run lists them.
+
 ### Left out
 
 | Step | Why |
