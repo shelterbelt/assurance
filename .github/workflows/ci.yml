@@ -175,6 +175,8 @@ jobs:
       contents: read
       # Reads the earlier runs of this workflow, to judge a push from the last pass.
       actions: read
+      # Reads a check suite, when no earlier push passed.
+      checks: read
     outputs:
       security-maven: ${{ steps.packages.outputs.digest }}
     steps:
