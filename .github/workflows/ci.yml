@@ -173,6 +173,8 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
+      # Reads the earlier runs of this workflow, to judge a push from the last pass.
+      actions: read
     outputs:
       security-maven: ${{ steps.packages.outputs.digest }}
     steps:
