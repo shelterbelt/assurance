@@ -121,6 +121,33 @@ an alert in GitHub's Security tab does not turn the check green.
 For CodeQL it holds alert numbers only. Those findings do not turn the check
 red; the summary of the weekly run lists them.
 
+### Dependency updates
+
+Renovate reads `renovate.json` and, once it is switched on for this repository,
+looks for new versions weekly: the Maven packages and plugins of
+`engine/pom.xml`, the npm packages of `ui/`, the runner images and the GitHub
+Actions. It proposes a version after it has been out for seven days. A security
+fix that GitHub raises an alert for can come at any time, without that wait.
+
+| Update | What happens |
+|---|---|
+| Patch and minor versions of Maven and npm packages | One pull request for all of them, which merges itself when `ci-ok` is green |
+| Major versions, and minor versions of a `0.x` package | Waits for you, one pull request each |
+| H2, the database engine, any version | Waits for you |
+| GitHub Actions, Java, Node and runner images | Waits for you |
+
+**A merge deploys and publishes nothing.**
+
+H2 waits because it writes the database of every installation. H2 2.2, 2.4 and
+2.6 cannot open a database written by 2.1.214, the version in use, and the tests
+start from an empty database, so `ci-ok` stays green. Merge such an update only
+together with a migration for existing databases, like the one from 1.4.
+
+A fix in an npm package that only another package needs does not arrive by
+itself: yarn 1 cannot raise such a package, and it cannot keep to the seven days
+for one that an update brings in new. To fix one, add an entry under
+`resolutions` in `ui/package.json`.
+
 ### Left out
 
 | Step | Why |

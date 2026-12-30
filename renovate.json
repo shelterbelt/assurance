@@ -1,0 +1,20 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Weekly. Patch and minor updates of the Maven and npm packages merge themselves on a green check. H2 waits for the owner.",
+  "extends": [
+    "github>shelterbelt/ci-workflows//renovate/base#v1",
+    "github>shelterbelt/ci-workflows//renovate/safe#v1",
+    "github>shelterbelt/ci-workflows//renovate/held#v1"
+  ],
+  "packageRules": [
+    {
+      "description": "H2 writes the database of every installation. A newer minor cannot open the files of 2.1, and the tests have no old database, so the check stays green",
+      "matchPackageNames": ["com.h2database:h2"],
+      "groupName": null,
+      "automerge": false,
+      "rebaseWhen": "conflicted",
+      "prConcurrentLimit": 4,
+      "recreateWhen": "auto"
+    }
+  ]
+}
