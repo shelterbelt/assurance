@@ -1,0 +1,9 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Weekly. Patch and minor updates of the Maven and npm packages merge themselves on a green check.",
+  "extends": [
+    "github>shelterbelt/ci-workflows//renovate/base#v1",
+    "github>shelterbelt/ci-workflows//renovate/safe#v1",
+    "github>shelterbelt/ci-workflows//renovate/held#v1"
+  ]
+}
