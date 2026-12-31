@@ -140,6 +140,8 @@ fix that GitHub raises an alert for can come at any time, without that wait.
 
 "Waits for you" includes security fixes.
 
+The bot leaves a pull request alone once someone else has committed to it; merging it is then up to you.
+
 **A merge deploys and publishes nothing.**
 
 H2 waits because it writes the database of every installation. H2 2.2, 2.4 and
