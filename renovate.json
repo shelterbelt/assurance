@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "Weekly. Patch and minor updates of the Maven and npm packages merge themselves on a green check. H2 waits for the owner.",
+  "description": "Weekly. Maven patch and minor updates merge themselves on a green check. yarn updates, Hibernate and H2 wait for the owner.",
   "extends": [
     "github>shelterbelt/ci-workflows//renovate/base#v1",
     "github>shelterbelt/ci-workflows//renovate/safe#v1",
@@ -15,6 +15,40 @@
       "rebaseWhen": "conflicted",
       "prConcurrentLimit": 4,
       "recreateWhen": "auto"
+    },
+    {
+      "description": "yarn updates wait for the owner, security fixes included: yarn 1 cannot keep to the seven days for a package that an update brings in",
+      "matchManagers": ["npm"],
+      "automerge": false,
+      "rebaseWhen": "conflicted"
+    },
+    {
+      "description": "yarn patches: one pull request of their own, apart from the safe group",
+      "matchManagers": ["npm"],
+      "matchUpdateTypes": ["patch"],
+      "groupName": "yarn updates",
+      "group": { "branchTopic": "yarn-updates" }
+    },
+    {
+      "description": "yarn minors from 1.0 up: in the same pull request",
+      "matchManagers": ["npm"],
+      "matchUpdateTypes": ["minor"],
+      "matchCurrentVersion": "!/^[^0-9]*0\\./",
+      "groupName": "yarn updates",
+      "group": { "branchTopic": "yarn-updates" }
+    },
+    {
+      "description": "Hibernate waits for the owner, security fixes included: the engine checks an installation's database against it at start, and the tests have no old database",
+      "matchPackageNames": ["org.hibernate.orm:*"],
+      "automerge": false,
+      "rebaseWhen": "conflicted"
+    },
+    {
+      "description": "Hibernate patches and minors: one pull request of their own, apart from the safe group",
+      "matchPackageNames": ["org.hibernate.orm:*"],
+      "matchUpdateTypes": ["patch", "minor"],
+      "groupName": "hibernate updates",
+      "group": { "branchTopic": "hibernate-updates" }
     }
   ]
 }

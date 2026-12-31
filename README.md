@@ -131,10 +131,14 @@ fix that GitHub raises an alert for can come at any time, without that wait.
 
 | Update | What happens |
 |---|---|
-| Patch and minor versions of Maven and npm packages | One pull request for all of them, which merges itself when `ci-ok` is green |
-| Major versions, and minor versions of a `0.x` package | Waits for you, one pull request each |
+| Patch and minor versions of Maven packages and plugins, except H2 and Hibernate | One pull request for all of them, which merges itself when `ci-ok` is green |
+| Patch and minor versions of the npm packages of `ui/` (yarn) | Waits for you, in one pull request. A security fix has its own |
+| Hibernate, any version | Waits for you |
+| Major versions, and minor versions of a `0.x` package | Waits for you |
 | H2, the database engine, any version | Waits for you |
 | GitHub Actions, Java, Node and runner images | Waits for you |
+
+"Waits for you" includes security fixes.
 
 **A merge deploys and publishes nothing.**
 
@@ -143,10 +147,18 @@ H2 waits because it writes the database of every installation. H2 2.2, 2.4 and
 start from an empty database, so `ci-ok` stays green. Merge such an update only
 together with a migration for existing databases, like the one from 1.4.
 
+Hibernate waits because the engine checks the database against its mapping when
+it starts (`hbm2ddl.auto=validate`), and the tests use no database of an existing
+installation. Before you merge such an update, start the engine with a copy of
+one.
+
+yarn updates wait because yarn 1 cannot keep to the seven days for a package
+that an update brings in: a release of a few hours can come with it. Look at what
+`ui/yarn.lock` gains before you merge.
+
 A fix in an npm package that only another package needs does not arrive by
-itself: yarn 1 cannot raise such a package, and it cannot keep to the seven days
-for one that an update brings in new. To fix one, add an entry under
-`resolutions` in `ui/package.json`.
+itself, because yarn 1 cannot raise such a package. To fix one, add an entry
+under `resolutions` in `ui/package.json`.
 
 ### Left out
 
